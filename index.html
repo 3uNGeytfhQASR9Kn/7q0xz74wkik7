@@ -150,7 +150,7 @@ let opened = new Set();           // 表示を作り直すとき、開いてい�
 function raceHtml(r, ref){
   const h = r.horses, hon = h[0];
   const rows = sortHorses(h).map(x => `<tr><td class="m">${x.mark}</td><td class="n">${x.no}</td><td>${esc(x.name)}${x.ov?'<span class="ov" title="海外の厩舎の馬">外</span>':''}</td>
-    <td class="n">${pct(x.p1)}<span class="bar" style="width:${Math.round(x.p1*90)}px"></span></td>
+    <td class="n">${pct(x.p1)}</td>
     <td class="n">${pct(x.p3,0)}</td><td class="n${hev(x)>=1?' up':''}">${x.odds!=null?x.odds.toFixed(1):'—'}</td><td class="n ev ${hev(x)>=1.2?'hi':''}">${hev(x)!=null?Math.round(hev(x)*100)+'%':'—'}</td><td class="n ev ${x.ev3>=1.2?'hi':''}">${x.ev3!=null?Math.round(x.ev3*100)+'%':'—'}</td><td>${esc(x.train)}</td></tr>`).join('');
   const hasStake = false;  // 日付の画面には結果を出さない（収支は『収支』ボタン）
   const bets = r.bets.map(b => `<tr>${hasStake?`<td>${resultHtml(b)}</td>`:''}<td>${b.kind}</td><td><b>${b.comb}</b></td><td class="n">${pct(b.p)}</td>
