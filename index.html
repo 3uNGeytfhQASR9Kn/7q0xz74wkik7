@@ -248,11 +248,11 @@ function show(d, keepVenue){
   for(const [v,rs] of Object.entries(D.venues)){ const x = rs.filter(r => keep(r.time)); if(x.length) venues[v] = x; }
   const vs = Object.keys(venues);
   if(!keepVenue || !vs.includes(venueOn)) venueOn = vs[0];
-  const topAll = D.top.filter(t => Math.round(t.ev*100) >= thr && t.p*100 >= hit && keep(t.time) && (kindsOn.has(t.kind) || !KINDS.includes(t.kind)));
+  const topAll = D.top.filter(t => Math.floor(t.ev*100+1e-9) >= thr && t.p*100 >= hit && keep(t.time) && (kindsOn.has(t.kind) || !KINDS.includes(t.kind)));
   const allK = kindsOn.size === KINDS.length;
   // 期待回収率の高い買い目の一覧（表。オッズ・的中確率・発走時刻も出し、はみ出す分は横にスクロール。レースの列は左に固定）
   const top = topAll.slice().sort((a,b)=>betCmp({v:a.venue,n:a.no,kind:a.kind,comb:a.comb},{v:b.venue,n:b.no,kind:b.kind,comb:b.comb})).map(t => `<tr><td class="r">${t.venue}${t.no}R${areHtml(t.ur, false)}</td>
-    <td>${t.kind}</td><td><b>${t.comb}</b></td><td class="n ev ${t.ev>=1.2?'hi':''}">${Math.round(t.ev*100)}%</td>
+    <td>${t.kind}</td><td><b>${t.comb}</b></td><td class="n ev ${t.ev>=1.2?'hi':''}">${Math.floor(t.ev*100+1e-9)}%</td>
     <td class="n${t.ev>=1?' up':''}">${t.odds.toFixed(1)}${t.est?'*':''}</td><td class="n">${pct(t.p)}</td><td class="n">${t.time||''}</td></tr>`).join('');
   view.innerHTML = `
     <div class="meta">${d}（${wd(d)}）の予想 ・ ${updLabel(d)}版 ・ ${esc(D.model)}</div>
