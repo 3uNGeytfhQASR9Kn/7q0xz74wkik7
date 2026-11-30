@@ -57,6 +57,9 @@ table.fx td,table.fx th{overflow:hidden;text-overflow:ellipsis}
 .m{font-weight:700;color:var(--acc);width:1.6em}
 .bar{display:inline-block;height:6px;border-radius:3px;background:var(--acc);opacity:.55;vertical-align:middle;margin-left:6px}
 .hf{font-size:.85rem;margin:0 0 4px}.hf select{font:inherit;padding:2px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
+.kf{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;font-size:.8rem}
+.kf button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:2px 9px;border-radius:999px;white-space:nowrap}
+.kf button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 .sub{font-size:.78rem;color:var(--mute);margin:6px 0 2px}
 th.s{cursor:pointer;user-select:none;-webkit-user-select:none}
 th.s.on{color:var(--acc)}
@@ -115,6 +118,8 @@ function upcoming(d){             // 今日の日付は、発走時刻が今以�
 }
 function visKey(d){ const n = jstNow(); return d !== n.d ? '' : Object.values(DAYS[d].venues).flat().filter(r => !r.time || r.time >= n.t).map(r => r.id).join(); }
 try{ const t = +localStorage.getItem('thr'); if(THRS.includes(t)) thr = t; const h = +localStorage.getItem('hit'); if(HITS.includes(h)) hit = h; }catch(e){}
+let kindsOn = new Set(KINDS);              // 券種で絞る（複数選べる。押すたびに入れる・外す。この端末に覚える）
+try{ const k = JSON.parse(localStorage.getItem('kinds')||'null'); if(Array.isArray(k) && k.length) kindsOn = new Set(k.filter(x => KINDS.includes(x))); if(!kindsOn.size) kindsOn = new Set(KINDS); }catch(e){}
 const wd = d => '日月火水木金土'[new Date(d+'T00:00:00').getDay()];
 
 // 出走馬の並び替え（見出しを押す。同じ見出しをもう一度押すと逆順。全レース共通で、この端末に覚える）
@@ -225,16 +230,18 @@ function show(d, keepVenue){
   for(const [v,rs] of Object.entries(D.venues)){ const x = rs.filter(r => keep(r.time)); if(x.length) venues[v] = x; }
   const vs = Object.keys(venues);
   if(!keepVenue || !vs.includes(venueOn)) venueOn = vs[0];
-  const topAll = D.top.filter(t => Math.round(t.ev*100) >= thr && t.p*100 >= hit && keep(t.time));
+  const topAll = D.top.filter(t => Math.round(t.ev*100) >= thr && t.p*100 >= hit && keep(t.time) && (kindsOn.has(t.kind) || !KINDS.includes(t.kind)));
+  const allK = kindsOn.size === KINDS.length;
   // 期待回収率の高い買い目の一覧（表。オッズ・的中確率・発走時刻も出し、はみ出す分は横にスクロール。レースの列は左に固定）
   const top = topAll.slice().sort((a,b)=>betCmp({v:a.venue,n:a.no,kind:a.kind,comb:a.comb},{v:b.venue,n:b.no,kind:b.kind,comb:b.comb})).map(t => `<tr><td class="r">${t.venue}${t.no}R${areHtml(t.ur, false)}</td>
     <td>${t.kind}</td><td><b>${t.comb}</b></td><td class="n ev ${t.ev>=1.2?'hi':''}">${Math.round(t.ev*100)}%</td>
     <td class="n${t.ev>=1?' up':''}">${t.odds.toFixed(1)}${t.est?'*':''}</td><td class="n">${pct(t.p)}</td><td class="n">${t.time||''}</td></tr>`).join('');
   view.innerHTML = `
     <div class="meta">${d}（${wd(d)}）の予想 ・ ${updLabel(d)}版 ・ ${esc(D.model)}</div>
-    <h2 class="sec">期待回収率${thr}%以上・的中${hit?hit+'%以上':'どれでも'}の買い目（${topAll.length}点）</h2>
+    <h2 class="sec">期待回収率${thr}%以上・的中${hit?hit+'%以上':'どれでも'}${allK?'':'・'+KINDS.filter(k => kindsOn.has(k)).join('・')}の買い目（${topAll.length}点）</h2>
     <div class="hf">期待回収率 <select id="thr">${THRS.map(x=>`<option value="${x}"${x===thr?' selected':''}>${x}%以上</option>`).join('')}</select>
-    的中 <select id="hit">${HITS.map(x=>`<option value="${x}"${x===hit?' selected':''}>${x?x+'%以上':'どれでも'}</option>`).join('')}</select></div>${top ? `<div class="tw topt"><table><tr><th>レース</th><th>券種</th><th>買い目</th><th class="n">期待</th><th class="n">オッズ</th><th class="n">的中</th><th class="n">発走</th></tr>${top}</table></div>` : '<div class="mute">なし</div>'}
+    的中 <select id="hit">${HITS.map(x=>`<option value="${x}"${x===hit?' selected':''}>${x?x+'%以上':'どれでも'}</option>`).join('')}</select></div>
+    <div class="kf" aria-label="券種（複数選べる）"><button data-k="*" class="${allK?'on':''}">すべて</button>${KINDS.map(k=>`<button data-k="${k}" class="${!allK&&kindsOn.has(k)?'on':''}">${k}</button>`).join('')}</div>${top ? `<div class="tw topt"><table><tr><th>レース</th><th>券種</th><th>買い目</th><th class="n">期待</th><th class="n">オッズ</th><th class="n">的中</th><th class="n">発走</th></tr>${top}</table></div>` : '<div class="mute">なし</div>'}
     <h2 class="sec">${isToday?'これから発走するレース':'レース'}</h2>
     ${vs.length ? `<div class="tabs">${vs.map(v=>`<button data-v="${v}" class="${v===venueOn?'on':''}">${v}</button>`).join('')}</div>
     <div class="wx">天気予報（気象庁）: ${esc(D.weather[venueOn]||'')}</div>
@@ -243,6 +250,14 @@ function show(d, keepVenue){
   view.querySelectorAll('.tabs button[data-v]').forEach(b => b.onclick = () => { venueOn = b.dataset.v; show(curDate, true); });
   document.getElementById('thr').onchange = e => { thr = +e.target.value; try{ localStorage.setItem('thr', thr); }catch(e){} show(curDate, true); };
   document.getElementById('hit').onchange = e => { hit = +e.target.value; try{ localStorage.setItem('hit', hit); }catch(e){} show(curDate, true); };
+  view.querySelectorAll('.kf button').forEach(b => b.onclick = () => {   // 「すべて」で全券種。券種を押すと、すべての状態からはその券種だけ、ほかは入れる・外す（全部外れたら すべて）
+    const k = b.dataset.k;
+    if(k === '*') kindsOn = new Set(KINDS);
+    else if(kindsOn.size === KINDS.length) kindsOn = new Set([k]);
+    else { kindsOn.has(k) ? kindsOn.delete(k) : kindsOn.add(k); if(!kindsOn.size) kindsOn = new Set(KINDS); }
+    try{ localStorage.setItem('kinds', JSON.stringify([...kindsOn])); }catch(e){}
+    show(curDate, true);
+  });
   sel.value = d;
   try{ history.replaceState(null,'','#'+d); }catch(e){}
 }
