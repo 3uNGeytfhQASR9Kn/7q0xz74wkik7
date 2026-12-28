@@ -339,7 +339,7 @@ const newer = async () => {
     if(pageTag && tagOf(await fetch(u, {method:'HEAD', cache:'no-store'})) === pageTag) return;
     const r = await fetch(u, {cache:'no-store'}), t = tagOf(r);
     const x = JSON.parse(new DOMParser().parseFromString(await r.text(), 'text/html').getElementById('data').textContent)[d], o = DAYS[d];
-    if(x && x.upd >= o.upd && (x.upd !== o.upd || JSON.stringify(x.L) !== JSON.stringify(o.L))){
+    if(x && x.upd >= o.upd && (x.upd !== o.upd || JSON.stringify([x.L, x.S]) !== JSON.stringify([o.L, o.S]))){   // S＝収支の合計と印。結果だけの更新（15:40・17:10）も拾う（#13330）
       const q = await fetch('d/' + d + '.json?v=' + encodeURIComponent(x.upd), {cache:'no-store'}); tagOf(q);
       DAYS[d] = Object.assign(x, await q.json());
       if(curDate === d && !ledgerOn){
